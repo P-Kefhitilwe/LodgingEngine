@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lodging Engine — Presentation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@400;600;800&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/iconify-icon@2.0.0/dist/iconify-icon.min.js"></script>
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      fontFamily: {
+        sans: ['Manrope', 'sans-serif'],
+        display: ['Unbounded', 'sans-serif'],
+      },
+      colors: {
+        brand: { lime: '#c1ff72', dark: '#0a0a0a' },
+        app: { orange: '#ff6b2b', teal: '#0d9488', orangeDark: '#e55a1b', tealDark: '#0f766e' }
+      }
+    }
+  }
+}
+</script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { overflow: hidden; height: 100%; background: #0a0a0a; }
+
+  .slide { 
+    display: none; 
+    opacity: 0;
+    height: 100vh; 
+    width: 100vw;
+    position: absolute; 
+    top: 0; left: 0;
+    transition: opacity 0.5s ease;
+  }
+  .slide.active { display: flex; opacity: 1; }
+
+  .font-display { font-family: 'Unbounded', sans-serif; }
+  .font-sans { font-family: 'Manrope', sans-serif; }
+
+  .progress-bar { transition: width 0.4s cubic-bezier(0.25, 1, 0.5, 1); }
+
+  .tag {
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 9999px;
+    padding: 4px 14px;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.7);
+  }
+
+  .tech-pill {
+    background: rgba(193,255,114,0.08);
+    border: 1px solid rgba(193,255,114,0.2);
+    border-radius: 9999px;
+    padding: 6px 16px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #c1ff72;
+  }
+
+  .entity-card {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 16px;
+    padding: 20px;
+    transition: all 0.3s ease;
+  }
+  .entity-card:hover {
+    background: rgba(255,255,255,0.07);
+    border-color: rgba(193,255,114,0.3);
+    transform: translateY(-2px);
+  }
+
+  .code-block {
+    background: rgba(0,0,0,0.5);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 12px;
+    padding: 16px 20px;
+    font-family: 'Courier New', monospace;
+    font-size: 13px;
+    color: #c1ff72;
+    line-height: 1.7;
+    overflow-x: auto;
+  }
+
+  .feature-row {
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    padding: 16px 0;
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+  }
+  .feature-row:last-child { border-bottom: none; }
+
+  .glow-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: #c1ff72;
+    box-shadow: 0 0 12px rgba(193,255,114,0.6);
+    flex-shrink: 0;
+    margin-top: 6px;
+  }
+  .glow-dot.orange {
+    background: #ff6b2b;
+    box-shadow: 0 0 12px rgba(255,107,43,0.6);
+  }
+  .glow-dot.teal {
+    background: #0d9488;
+    box-shadow: 0 0 12px rgba(13,148,136,0.6);
+  }
+
+  .slide-number {
+    position: fixed;
+    bottom: 28px;
+    right: 36px;
+    font-family: 'Manrope', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    color: rgba(255,255,255,0.35);
+    z-index: 100;
+  }
+
+  .nav-btn {
+    width: 44px; height: 44px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.15);
+    background: rgba(255,255,255,0.05);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  .nav-btn:hover { background: rgba(255,255,255,0.12); border-color: rgba(255,255,255,0.3); }
+  .nav-btn:active { transform: scale(0.93); }
+  .nav-btn:disabled { opacity: 0.2; cursor: not-allowed; }
+
+  .grid-bg {
+    background-image: linear-gradient(to right, rgba(255,255,255,0.02) 1px, transparent 1px),
+                      linear-gradient(to bottom, rgba(255,255,255,0.02) 1px, transparent 1px);
+    background-size: 60px 60px;
+  }
+
+  .arch-line {
+    border-left: 2px dashed rgba(193,255,114,0.25);
+    margin-left: 3px;
+    padding-left: 20px;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .slide.active .anim-1 { animation: fadeUp 0.6s ease-out 0.1s both; }
+  .slide.active .anim-2 { animation: fadeUp 0.6s ease-out 0.2s both; }
+  .slide.active .anim-3 { animation: fadeUp 0.6s ease-out 0.3s both; }
+  .slide.active .anim-4 { animation: fadeUp 0.6s ease-out 0.4s both; }
+  .slide.active .anim-5 { animation: fadeUp 0.6s ease-out 0.5s both; }
+  .slide.active .anim-6 { animation: fadeUp 0.6s ease-out 0.6s both; }
+</style>
+</head>
+<body class="font-sans text-white">
+
+<!-- Progress Bar -->
+<div class="fixed top-0 left-0 w-full h-[3px] z-50 bg-transparent">
+  <div id="progressBar" class="progress-bar h-full bg-brand-lime" style="width:12.5%"></div>
+</div>
+
+<!-- ===================== SLIDE 1: INTRODUCTION ===================== -->
+<div class="slide active grid-bg" id="slide-1">
+  <div class="w-full h-full flex flex-col justify-center px-8 md:px-16 lg:px-24 max-w-[1400px] mx-auto">
+    <div class="anim-1 flex items-center gap-3 mb-8">
+      <div class="w-10 h-10 rounded-xl bg-brand-lime flex items-center justify-center">
+        <iconify-icon icon="lucide:building-2" width="20" style="color:#0a0a0a"></iconify-icon>
+      </div>
+      <span class="text-sm font-semibold tracking-wide text-white/50 uppercase">Introduction</span>
+    </div>
+
+    <h1 class="anim-2 font-display text-4xl md:text-6xl lg:text-7xl font-800 leading-[0.95] tracking-tight mb-6">
+      Lodging<br><span class="text-brand-lime">Engine</span>
+    </h1>
+
+    <p class="anim-3 text-lg md:text-xl text-white/60 max-w-2xl leading-relaxed mb-10">
+      Gaborone faces a measurable student housing deficit. Limited university dorms push thousands of students toward unregulated, informal channels every semester. Existing options are fragmented, unsafe, and lack any standardized process.
+    </p>
+
+    <div class="anim-4 flex flex-wrap gap-3 mb-12">
+      <span class="tech-pill">Kotlin</span>
+      <span class="tech-pill">Android Studio</span>
+      <span class="tech-pill">Room DB</span>
+    </div>
+
+    <div class="anim-5 grid grid-cols-1 md:grid-cols-3 gap-4 max-w-3xl">
+      <div class="entity-card">
+        <div class="text-3xl font-display font-800 text-brand-lime mb-1">4K+</div>
+        <div class="text-sm text-white/50">Students seeking housing per year in Gaborone</div>
+      </div>
+      <div class="entity-card">
+        <div class="text-3xl font-display font-800 text-brand-lime mb-1">0</div>
+        <div class="text-sm text-white/50">Dedicated student housing platforms in the market</div>
+      </div>
+      <div class="entity-card">
+        <div class="text-3xl font-display font-800 text-brand-lime mb-1">1</div>
+        <div class="text-sm text-white/50">Native Android solution — Lodging Engine</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== SLIDE 2: PURPOSE ===================== -->
+<div class="slide grid-bg" id="slide-2">
+  <div class="w-full h-full flex flex-col justify-center px-8 md:px-16 lg:px-24 max-w-[1400px] mx-auto">
+    <div class="anim-1 flex items-center gap-3 mb-8">
+      <div class="w-10 h-10 rounded-xl bg-brand-lime flex items-center justify-center">
+        <iconify-icon icon="lucide:target" width="20" style="color:#0a0a0a"></iconify-icon>
+      </div>
+      <span class="text-sm font-semibold tracking-wide text-white/50 uppercase">Purpose</span>
+    </div>
+
+    <h2 class="anim-2 font-display text-3xl md:text-5xl font-800 leading-[1.05] tracking-tight mb-8">
+      The problem is<br><span class="text-brand-lime">fragmentation</span>
+    </h2>
+
+    <div class="anim-3 grid grid-cols-1 lg:grid-cols-2 gap-8 max-w-5xl">
+      <div>
+        <h3 class="text-sm font-bold uppercase tracking-widest text-white/40 mb-5">Current State</h3>
+        <div class="space-y-1">
+          <div class="feature-row">
+            <div class="glow-dot orange"></div>
+            <div>
+              <div class="text-white font-semibold text-sm">Facebook groups & WhatsApp broadcasts</div>
+              <div class="text-white/45 text-sm mt-1">No search, no structure. Posts buried within hours.</div>
+            </div>
+          </div>
+          <div class="feature-row">
+            <div class="glow-dot orange"></div>
+            <div>
+              <div class="text-white font-semibold text-sm">Zero transaction standardization</div>
+              <div class="text-white/45 text-sm mt-1">Deposits, lease terms, and inventory are negotiated chaotically per listing.</div>
+            </div>
+          </div>
+          <div class="feature-row">
+            <div class="glow-dot orange"></div>
+            <div>
+              <div class="text-white font-semibold text-sm">No verification or accountability</div>
+              <div class="text-white/45 text-sm mt-1">Scams, ghost listings, and miscommunication are common.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <h3 class="text-sm font-bold uppercase tracking-widest text-white/40 mb-5">Lodging Engine Solution</h3>
+        <div class="space-y-1">
+          <div class="feature-row">
+            <div class="glow-dot"></div>
+            <div>
+              <div class="text-white font-semibold text-sm">Centralized listing hub</div>
+              <div class="text-white/45 text-sm mt-1">Single source of truth for all available student housing in Gaborone.</div>
+            </div>
+          </div>
+          <div class="feature-row">
+            <div class="glow-dot"></div>
+            <div>
+              <div class="text-white font-semibold text-sm">Auto-calculated deposits</div>
+              <div class="text-white/45 text-sm mt-1">Rules engine computes deposit amounts from rent — no negotiation needed.</div>
+            </div>
+          </div>
+          <div class="feature-row">
+            <div class="glow-dot"></div>
+            <div>
+              <div class="text-white font-semibold text-sm">Instant inventory removal</div>
+              <div class="text-white/45 text-sm mt-1">Reserved units disappear from search immediately. No double-booking.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== SLIDE 3: DESIGN ===================== -->
+<div class="slide grid-bg" id="slide-3">
+  <div class="w-full h-full flex flex-col justify-center px-8 md:px-16 lg:px-24 max-w-[1400px] mx-auto">
+    <div class="anim-1 flex items-center gap-3 mb-8">
+      <div class="w-10 h-10 rounded-xl bg-brand-lime flex items-center justify-center">
+        <iconify-icon icon="lucide:pen-tool" width="20" style="color:#0a0a0a"></iconify-icon>
+      </div>
+      <span class="text-sm font-semibold tracking-wide text-white/50 uppercase">Design</span>
+    </div>
+
+    <h2 class="anim-2 font-display text-3xl md:text-5xl font-800 leading-[1.05] tracking-tight mb-8">
+      Brutalist UI —<br><span class="text-brand-lime">intentional, not accidental</span>
+    </h2>
+
+    <div class="anim-3 grid grid-cols-1 lg:grid-cols-3 gap-6 max-w-5xl">
+      <!-- Borders -->
+      <div class="entity-card" style="border: 3px solid rgba(255,255,255,0.85); border-radius: 20px;">
+        <div class="flex items-center gap-2 mb-4">
+          <iconify-icon icon="lucide:square" width="16" style="color:#c1ff72"></iconify-icon>
+          <span class="text-xs font-bold uppercase tracking-widest text-white/40">Borders</span>
+        </div>
+        <div class="text-white font-semibold mb-2">Bold 3dp outlines</div>
+        <p class="text-white/45 text-sm leading-relaxed">Every interactive element uses thick, unapologetic 3dp borders. No subtle shadows, no guesswork about what is tappable. Function dictates form.</p>
+        <div class="mt-4 p-3 rounded-lg" style="border: 3px solid #ff6b2b;">
+          <div class="text-xs text-white/30">Sample UI element</div>
+        </div>
+      </div>
+
+      <!-- Color -->
+      <div class="entity-card" style="border: 3px solid rgba(255,255,255,0.85); border-radius: 20px;">
+        <div class="flex items-center gap-2 mb-4">
+          <iconify-icon icon="lucide:palette" width="16" style="color:#c1ff72"></iconify-icon>
+          <span class="text-xs font-bold uppercase tracking-widest text-white/40">Palette</span>
+        </div>
+        <div class="text-white font-semibold mb-2">Orange / Teal contrast</div>
+        <p class="text-white/45 text-sm leading-relaxed">High-contrast dual-accent system. Orange for primary actions and alerts. Teal for secondary elements and confirmations. WCAG AA compliant.</p>
+        <div class="flex gap-2 mt-4">
+          <div class="flex-1 h-10 rounded-lg" style="background:#ff6b2b"></div>
+          <div class="flex-1 h-10 rounded-lg" style="background:#0d9488"></div>
+          <div class="flex-1 h-10 rounded-lg" style="background:#0a0a0a; border:2px solid rgba(255,255,255,0.3)"></div>
+        </div>
+      </div>
+
+      <!-- UX -->
+      <div class="entity-card" style="border: 3px solid rgba(255,255,255,0.85); border-radius: 20px;">
+        <div class="flex items-center gap-2 mb-4">
+          <iconify-icon icon="lucide:keyboard" width="16" style="color:#c1ff72"></iconify-icon>
+          <span class="text-xs font-bold uppercase tracking-widest text-white/40">UX</span>
+        </div>
+        <div class="text-white font-semibold mb-2">Auto-hiding keyboards</div>
+        <p class="text-white/45 text-sm leading-relaxed">Focus loss and submit events trigger immediate keyboard dismissal. Scroll gestures collapse the keyboard mid-typing. Screen real estate is preserved at all times.</p>
+        <div class="mt-4 text-xs text-white/25 font-mono">windowSoftInputMode = adjustResize</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== SLIDE 4: ARCHITECTURE ===================== -->
+<div class="slide grid-bg" id="slide-4">
+  <div class="w-full h-full flex flex-col justify-center px-8 md:px-16 lg:px-24 max-w-[1400px] mx-auto">
+    <div class="anim-1 flex items-center gap-3 mb-8">
+      <div class="w-10 h-10 rounded-xl bg-brand-lime flex items-center justify-center">
+        <iconify-icon icon="lucide:database" width="20" style="color:#0a0a0a"></iconify-icon>
+      </div>
+      <span class="text-sm font-semibold tracking-wide text-white/50 uppercase">Architecture</span>
+    </div>
+
+    <h2 class="anim-2 font-display text-3xl md:text-5xl font-800 leading-[1.05] tracking-tight mb-8">
+      Room DB schema &<br><span class="text-brand-lime">Repository Pattern</span>
+    </h2>
+
+    <div class="anim-3 grid grid-cols-1 lg:grid-cols-2 gap-8 max-w-5xl">
+      <div>
+        <h3 class="text-sm font-bold uppercase tracking-widest text-white/40 mb-5">Entity Schema</h3>
+        <div class="space-y-3">
+          <div class="code-block">
+            <span style="color:#0d9488">@Entity</span> <span style="color:#ff6b2b">User</span><br>
+            &nbsp; id: <span style="color:#c1ff72">PrimaryKey</span><br>
+            &nbsp; name, email, role<br>
+            &nbsp; passwordHash, createdAt
+          </div>
+          <div class="code-block">
+            <span style="color:#0d9488">@Entity</span> <span style="color:#ff6b2b">Listing</span><br>
+            &nbsp; id: <span style="color:#c1ff72">PrimaryKey</span><br>
+            &nbsp; providerId: <span style="color:#c1ff72">ForeignKey</span><br>
+            &nbsp; title, price, beds, status<br>
+            &nbsp; imageUris, amenities
+          </div>
+          <div class="code-block">
+            <span style="color:#0d9488">@Entity</span> <span style="color:#ff6b2b">Reservation</span> / <span style="color:#ff6b2b">Chat</span><br>
+            &nbsp; listingId, studentId<br>
+            &nbsp; dates, deposit, status<br>
+            &nbsp; messages, timestamps
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <h3 class="text-sm font-bold uppercase tracking-widest text-white/40 mb-5">Data Flow</h3>
+        <div class="space-y-4">
+          <div class="flex items-start gap-4">
+            <div class="w-8 h-8 rounded-lg bg-brand-lime/10 border border-brand-lime/30 flex items-center justify-center flex-shrink-0 mt-0.5">
+              <span class="text-brand-lime text-xs font-bold">1</span>
+            </div>
+            <div>
+              <div class="text-white font-semibold text-sm">UI Layer (Activity / Fragment)</div>
+              <div class="text-white/45 text-sm">Observes LiveData from ViewModel. No direct DB access.</div>
+            </div>
+          </div>
+          <div class="arch-line">
+            <div class="flex items-start gap-4">
+              <div class="w-8 h-8 rounded-lg bg-brand-lime/10 border border-brand-lime/30 flex items-center justify-center flex-shrink-0 mt-0.5">
+                <span class="text-brand-lime text-xs font-bold">2</span>
+              </div>
+              <div>
+                <div class="text-white font-semibold text-sm">ViewModel</div>
+                <div class="text-white/45 text-sm">Holds UI state. Calls Repository. Survives config changes.</div>
+              </div>
+            </div>
+          </div>
+          <div class="arch-line">
+            <div class="flex items-start gap-4">
+              <div class="w-8 h-8 rounded-lg bg-brand-lime/10 border border-brand-lime/30 flex items-center justify-center flex-shrink-0 mt-0.5">
+                <span class="text-brand-lime text-xs font-bold">3</span>
+              </div>
+              <div>
+                <div class="text-white font-semibold text-sm">Repository (single source of truth)</div>
+                <div class="text-white/45 text-sm">Abstracts DAO calls. Enforces business rules. Manages 100+ records with indexed queries.</div>
+              </div>
+            </div>
+          </div>
+          <div class="arch-line">
+            <div class="flex items-start gap-4">
+              <div class="w-8 h-8 rounded-lg bg-brand-lime/10 border border-brand-lime/30 flex items-center justify-center flex-shrink-0 mt-0.5">
+                <span class="text-brand-lime text-xs font-bold">4</span>
+              </div>
+              <div>
+                <div class="text-white font-semibold text-sm">Room DB (SQLite)</div>
+                <div class="text-white/45 text-sm">Local persistence. Migration-aware. Foreign key constraints enforced at schema level.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== SLIDE 5: SOFTWARE PRODUCTS ===================== -->
+<div class="slide grid-bg" id="slide-5">
+  <div class="w-full h-full flex flex-col justify-center px-8 md:px-16 lg:px-24 max-w-[1400px] mx-auto">
+    <div class="anim-1 flex items-center gap-3 mb-8">
+      <div class="w-10 h-10 rounded-xl bg-brand-lime flex items-center justify-center">
+        <iconify-icon icon="lucide:layers" width="20" style="color:#0a0a0a"></iconify-icon>
+      </div>
+      <span class="text-sm font-semibold tracking-wide text-white/50 uppercase">Software Products</span>
+    </div>
+
+    <h2 class="anim-2 font-display text-3xl md:text-5xl font-800 leading-[1.05] tracking-tight mb-8">
+      Tech stack<br><span class="text-brand-lime">under the hood</span>
+    </h2>
+
+    <div class="anim-3 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 max-w-5xl">
+      <div class="entity-card">
+        <div class="flex items-center gap-3 mb-4">
+          <div class="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center">
+            <iconify-icon icon="simple-icons:kotlin" width="20" style="color:#c1ff72"></iconify-icon>
+          </div>
+          <div>
+            <div class="text-white font-bold text-sm">Kotlin 1.9</div>
+            <div class="text-white/35 text-xs">Primary language</div>
+          </div>
+        </div>
+        <p class="text-white/45 text-sm leading-relaxed">Coroutines for async DB operations. Extension functions on View. Null safety enforced at compile time.</p>
+      </div>
+
+      <div class="entity-card">
+        <div class="flex items-center gap-3 mb-4">
+          <div class="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center">
+            <iconify-icon icon="simple-icons:android" width="20" style="color:#c1ff72"></iconify-icon>
+          </div>
+          <div>
+            <div class="text-white font-bold text-sm">Android Studio</div>
+            <div class="text-white/35 text-xs">IDE & build tools</div>
+          </div>
+        </div>
+        <p class="text-white/45 text-sm leading-relaxed">Gradle 8 with KTS. Layout Inspector for brutalist border validation. Profiler for DB query optimization.</p>
+      </div>
+
+      <div class="entity-card">
+        <div class="flex items-center gap-3 mb-4">
+          <div class="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center">
+            <iconify-icon icon="lucide:hard-drive" width="20" style="color:#c1ff72"></iconify-icon>
+          </div>
+          <div>
+            <div class="text-white font-bold text-sm">Room DB</div>
+            <div class="text-white/35 text-xs">Local persistence</div>
+          </div>
+        </div>
+        <p class="text-white/45 text-sm leading-relaxed">SQLite abstraction with compile-time query verification. DAO pattern for all CRUD. Migration strategies for schema evolution.</p>
+      </div>
+
+      <div class="entity-card">
+        <div class="flex items-center gap-3 mb-4">
+          <div class="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center">
+            <iconify-icon icon="lucide:image" width="20" style="color:#c1ff72"></iconify-icon>
+          </div>
+          <div>
+            <div class="text-white font-bold text-sm">Glide</div>
+            <div class="text-white/35 text-xs">Image loading</div>
+          </div>
+        </div>
+        <p class="text-white/45 text-sm leading-relaxed">Listings load up to 10 images per unit. Glide handles caching, downscaling, and placeholder states. RecyclerView-aware prefetching.</p>
+      </div>
+
+      <div class="entity-card">
+        <div class="flex items-center gap-3 mb-4">
+          <div class="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center">
+            <iconify-icon icon="lucide:bell" width="20" style="color:#c1ff72"></iconify-icon>
+          </div>
+          <div>
+            <div class="text-white font-bold text-sm">Android 8.0+</div>
+            <div class="text-white/35 text-xs">Min SDK 26</div>
+          </div>
+        </div>
+        <p class="text-white/45 text-sm leading-relaxed">Required for notification channels. Enables channel-based priority control for reservation alerts and chat messages.</p>
+      </div>
+
+      <div class="entity-card">
+        <div class="flex items-center gap-3 mb-4">
+          <div class="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center">
+            <iconify-icon icon="lucide:shield-check" width="20" style="color:#c1ff72"></iconify-icon>
+          </div>
+          <div>
+            <div class="text-white font-bold text-sm">Material 3</div>
+            <div class="text-white/35 text-xs">Component system</div>
+          </div>
+        </div>
+        <p class="text-white/45 text-sm leading-relaxed">Overridden with brutalist tokens. Dynamic color disabled. Custom shape systems replaced with hard-cornered 3dp-bordered equivalents.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== SLIDE 6: FUNCTIONALITY — STUDENT ===================== -->
+<div class="slide grid-bg" id="slide-6">
+  <div class="w-full h-full flex flex-col justify-center px-8 md:px-16 lg:px-24 max-w-[1400px] mx-auto">
+    <div class="anim-1 flex items-center gap-3 mb-8">
+      <div class="w-10 h-10 rounded-xl flex items-center justify-center" style="background:#ff6b2b">
+        <iconify-icon icon="lucide:zap" width="20" style="color:#0a0a0a"></iconify-icon>
+      </div>
+      <span class="text-sm font-semibold tracking-wide text-white/50 uppercase">Functionality — Student</span>
+    </div>
+
+    <h2 class="anim-2 font-display text-3xl md:text-5xl font-800 leading-[1.05] tracking-tight mb-8">
+      Snatch It, filter it,<br><span style="color:#ff6b2b">pay for it</span>
+    </h2>
+
+    <div class="anim-3 grid grid-cols-1 lg:grid-cols-3 gap-6 max-w-5xl">
+      <div class="entity-card" style="border-color: rgba(255,107,43,0.3)">
+        <div class="flex items-center gap-2 mb-4">
+          <iconify-icon icon="lucide:mouse-pointer-click" width="18" style="color:#ff6b2b"></iconify-icon>
+          <span class="text-xs font-bold uppercase tracking-widest text-white/40">Snatch It</span>
+        </div>
+        <div class="text-white font-semibold mb-2">One-tap reservation</div>
+        <p class="text-white/45 text-sm leading-relaxed mb-4">A student taps "Snatch It" on a listing. The system immediately marks the unit as reserved, removes it from search results, and opens the payment flow. No confirmation dialogs. Speed is the feature.</p>
+        <div class="flex items-center gap-2 text-xs text-white/30">
+          <iconify-icon icon="lucide:arrow-right" width="12"></iconify-icon>
+          <span>Listing status: AVAILABLE → RESERVED</span>
+        </div>
+      </div>
+
+      <div class="entity-card" style="border-color: rgba(255,107,43,0.3)">
+        <div class="flex items-center gap-2 mb-4">
+          <iconify-icon icon="lucide:calendar" width="18" style="color:#ff6b2b"></iconify-icon>
+          <span class="text-xs font-bold uppercase tracking-widest text-white/40">Smart Filters</span>
+        </div>
+        <div class="text-white font-semibold mb-2">Native calendar + criteria</div>
+        <p class="text-white/45 text-sm leading-relaxed mb-4">Filter by price range, bed count, amenities, and proximity to campus. Date selection uses Android's native MaterialDatePicker. No custom calendar bugs. Results update on every filter change via Room's LiveData.</p>
+        <div class="flex items-center gap-2 text-xs text-white/30">
+          <iconify-icon icon="lucide:arrow-right" width="12"></iconify-icon>
+          <span>MaterialDatePicker + Room WHERE clauses</span>
+        </div>
+      </div>
+
+      <div class="entity-card" style="border-color: rgba(255,107,43,0.3)">
+        <div class="flex items-center gap-2 mb-4">
+          <iconify-icon icon="lucide:credit-card" width="18" style="color:#ff6b2b"></iconify-icon>
+          <span class="text-xs font-bold uppercase tracking-widest text-white/40">Payment</span>
+        </div>
+        <div class="text-white font-semibold mb-2">Card payment simulation</div>
+        <p class="text-white/45 text-sm leading-relaxed mb-4">Simulated Stripe-style card input. MM/YY validation rejects expired months in real time. Luhn algorithm check on card number. Deposit amount is auto-calculated from the listing's rent field — no manual entry.</p>
+        <div class="flex items-center gap-2 text-xs text-white/30">
+          <iconify-icon icon="lucide:arrow-right" width="12"></iconify-icon>
+          <span>Luhn check + MM/YY regex + auto-deposit</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== SLIDE 7: FUNCTIONALITY — PROVIDER ===================== -->
+<div class="slide grid-bg" id="slide-7">
+  <div class="w-full h-full flex flex-col justify-center px-8 md:px-16 lg:px-24 max-w-[1400px] mx-auto">
+    <div class="anim-1 flex items-center gap-3 mb-8">
+      <div class="w-10 h-10 rounded-xl flex items-center justify-center" style="background:#0d9488">
+        <iconify-icon icon="lucide:crown" width="20" style="color:#0a0a0a"></iconify-icon>
+      </div>
+      <span class="text-sm font-semibold tracking-wide text-white/50 uppercase">Functionality — Provider</span>
+    </div>
+
+    <h2 class="anim-2 font-display text-3xl md:text-5xl font-800 leading-[1.05] tracking-tight mb-8">
+      Empire dashboard —<br><span style="color:#0d9488">control everything</span>
+    </h2>
+
+    <div class="anim-3 grid grid-cols-1 lg:grid-cols-3 gap-6 max-w-5xl">
+      <div class="entity-card" style="border-color: rgba(13,148,136,0.3)">
+        <div class="flex items-center gap-2 mb-4">
+          <iconify-icon icon="lucide:layout-dashboard" width="18" style="color:#0d9488"></iconify-icon>
+          <span class="text-xs font-bold uppercase tracking-widest text-white/40">Empire</span>
+        </div>
+        <div class="text-white font-semibold mb-2">Property dashboard</div>
+        <p class="text-white/45 text-sm leading-relaxed mb-4">All listings under one view. Occupancy rates, revenue per unit, and pending reservations displayed as summary cards. Add, edit, or retire listings without leaving the screen.</p>
+        <div class="grid grid-cols-3 gap-2 mt-3">
+          <div class="bg-white/5 rounded-lg p-2 text-center">
+            <div class="text-xs text-white/30">Active</div>
+            <div class="text-sm font-bold" style="color:#0d9488">12</div>
+          </div>
+          <div class="bg-white/5 rounded-lg p-2 text-center">
+            <div class="text-xs text-white/30">Reserved</div>
+            <div class="text-sm font-bold" style="color:#ff6b2b">5</div>
+          </div>
+          <div class="bg-white/5 rounded-lg p-2 text-center">
+            <div class="text-xs text-white/30">Revenue</div>
+            <div class="text-sm font-bold text-brand-lime">P8.4K</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="entity-card" style="border-color: rgba(13,148,136,0.3)">
+        <div class="flex items-center gap-2 mb-4">
+          <iconify-icon icon="lucide:message-circle" width="18" style="color:#0d9488"></iconify-icon>
+          <span class="text-xs font-bold uppercase tracking-widest text-white/40">Live Chat</span>
+        </div>
+        <div class="text-white font-semibold mb-2">In-app messaging</div>
+        <p class="text-white/45 text-sm leading-relaxed mb-4">Direct student-to-provider chat tied to each listing. Typing indicators broadcast via LiveData observers. Message timestamps stored in Room Chat entity. No external messaging apps needed.</p>
+        <div class="bg-white/5 rounded-lg p-3 mt-3">
+          <div class="flex items-center gap-2 mb-1">
+            <div class="w-2 h-2 rounded-full bg-brand-lime animate-pulse"></div>
+            <span class="text-xs text-white/50">Student is typing...</span>
+          </div>
+          <div class="text-sm text-white/70">Is water included in the rent?</div>
+        </div>
+      </div>
+
+      <div class="entity-card" style="border-color: rgba(13,148,136,0.3)">
+        <div class="flex items-center gap-2 mb-4">
+          <iconify-icon icon="lucide:activity" width="18" style="color:#0d9488"></iconify-icon>
+          <span class="text-xs font-bold uppercase tracking-widest text-white/40">Inventory</span>
+        </div>
+        <div class="text-white font-semibold mb-2">Automated status tracking</div>
+        <p class="text-white/45 text-sm leading-relaxed mb-4">When a reservation completes, the listing status transitions automatically. Providers see real-time inventory counts. No manual status updates required. The system handles it.</p>
+        <div class="space-y-2 mt-3">
+          <div class="flex items-center justify-between text-xs">
+            <span class="text-white/40">AVAILABLE</span>
+            <div class="flex items-center gap-2">
+              <div class="w-16 h-1.5 rounded-full bg-white/10"><div class="w-10 h-1.5 rounded-full bg-brand-lime"></div></div>
+              <span class="text-brand-lime font-bold">12</span>
+            </div>
+          </div>
+          <div class="flex items-center justify-between text-xs">
+            <span class="text-white/40">RESERVED</span>
+            <div class="flex items-center gap-2">
+              <div class="w-16 h-1.5 rounded-full bg-white/10"><div class="w-7 h-1.5 rounded-full" style="background:#ff6b2b"></div></div>
+              <span class="font-bold" style="color:#ff6b2b">5</span>
+            </div>
+          </div>
+          <div class="flex items-center justify-between text-xs">
+            <span class="text-white/40">OCCUPIED</span>
+            <div class="flex items-center gap-2">
+              <div class="w-16 h-1.5 rounded-full bg-white/10"><div class="w-3 h-1.5 rounded-full" style="background:#0d9488"></div></div>
+              <span class="font-bold" style="color:#0d9488">3</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== SLIDE 8: REFERENCES ===================== -->
+<div class="slide grid-bg" id="slide-8">
+  <div class="w-full h-full flex flex-col justify-center px-8 md:px-16 lg:px-24 max-w-[1400px] mx-auto">
+    <div class="anim-1 flex items-center gap-3 mb-8">
+      <div class="w-10 h-10 rounded-xl bg-brand-lime flex items-center justify-center">
+        <iconify-icon icon="lucide:book-open" width="20" style="color:#0a0a0a"></iconify-icon>
+      </div>
+      <span class="text-sm font-semibold tracking-wide text-white/50 uppercase">References</span>
+    </div>
+
+    <h2 class="anim-2 font-display text-3xl md:text-5xl font-800 leading-[1.05] tracking-tight mb-10">
+      Sources &<br><span class="text-brand-lime">documentation</span>
+    </h2>
+
+    <div class="anim-3 max-w-3xl space-y-4">
+      <div class="flex items-start gap-4 p-4 rounded-2xl bg-white/[0.03] border border-white/[0.08]">
+        <div class="w-8 h-8 rounded-lg bg-brand-lime/10 border border-brand-lime/30 flex items-center justify-center flex-shrink-0 mt-0.5">
+          <span class="text-brand-lime text-xs font-bold">1</span>
+        </div>
+        <div>
+          <div class="text-white font-semibold text-sm">Kotlin Documentation</div>
+          <div class="text-white/40 text-sm mt-1">JetBrains. Kotlin Language Reference. <span class="text-brand-lime/70">kotlinlang.org/docs</span></div>
+        </div>
+      </div>
+
+      <div class="flex items-start gap-4 p-4 rounded-2xl bg-white/[0.03] border border-white/[0.08]">
+        <div class="w-8 h-8 rounded-lg bg-brand-lime/10 border border-brand-lime/30 flex items-center justify-center flex-shrink-0 mt-0.5">
+          <span class="text-brand-lime text-xs font-bold">2</span>
+        </div>
+        <div>
+          <div class="text-white font-semibold text-sm">Jetpack Room Persistence Library</div>
+          <div class="text-white/40 text-sm mt-1">Google. Room DB Guide — Entities, DAOs, Migrations. <span class="text-brand-lime/70">developer.android.com/training/data-storage/room</span></div>
+        </div>
+      </div>
+
+      <div class="flex items-start gap-4 p-4 rounded-2xl bg-white/[0.03] border border-white/[0.08]">
+        <div class="w-8 h-8 rounded-lg bg-brand-lime/10 border border-brand-lime/30 flex items-center justify-center flex-shrink-0 mt-0.5">
+          <span class="text-brand-lime text-xs font-bold">3</span>
+        </div>
+        <div>
+          <div class="text-white font-semibold text-sm">Material Design 3</div>
+          <div class="text-white/40 text-sm mt-1">Google. Material 3 Components & Theming. <span class="text-brand-lime/70">m3.material.io</span></div>
+        </div>
+      </div>
+
+      <div class="flex items-start gap-4 p-4 rounded-2xl bg-white/[0.03] border border-white/[0.08]">
+        <div class="w-8 h-8 rounded-lg bg-brand-lime/10 border border-brand-lime/30 flex items-center justify-center flex-shrink-0 mt-0.5">
+          <span class="text-brand-lime text-xs font-bold">4</span>
+        </div>
+        <div>
+          <div class="text-white font-semibold text-sm">Glide Image Loading Framework</div>
+          <div class="text-white/40 text-sm mt-1">Bumptech. Glide v4 — Quick Start & RecyclerView Integration. <span class="text-brand-lime/70">bumptech.github.io/glide</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="anim-4 mt-10 pt-8 border-t border-white/10 max-w-3xl">
+      <div class="flex items-center gap-3">
+        <div class="w-8 h-8 rounded-lg bg-brand-lime flex items-center justify-center">
+          <iconify-icon icon="lucide:building-2" width="14" style="color:#0a0a0a"></iconify-icon>
+        </div>
+        <span class="font-display text-lg font-700 tracking-tight">Lodging Engine</span>
+        <span class="text-white/25 text-sm ml-2">Student housing, handled.</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Navigation -->
+<div class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3">
+  <button id="prevBtn" class="nav-btn" disabled onclick="changeSlide(-1)">
+    <iconify-icon icon="lucide:chevron-left" width="20"></iconify-icon>
+  </button>
+  <div id="slideIndicator" class="flex items-center gap-2 px-4">
+    <span class="text-xs font-semibold text-white/50">1</span>
+    <span class="text-xs text-white/20">/</span>
+    <span class="text-xs font-semibold text-white/50">8</span>
+  </div>
+  <button id="nextBtn" class="nav-btn" onclick="changeSlide(1)">
+    <iconify-icon icon="lucide:chevron-right" width="20"></iconify-icon>
+  </button>
+</div>
+
+<div class="slide-number" id="slideNum">01 / 08</div>
+
+<script>
+  let current = 1;
+  const total = 8;
+
+  function changeSlide(dir) {
+    const next = current + dir;
+    if (next < 1 || next > total) return;
+    
+    const currentEl = document.getElementById('slide-' + current);
+    const nextEl = document.getElementById('slide-' + next);
+    
+    currentEl.style.opacity = '0';
+    setTimeout(() => {
+      currentEl.classList.remove('active');
+      currentEl.style.opacity = '';
+      nextEl.classList.add('active');
+      nextEl.style.opacity = '1';
+      current = next;
+      updateNav();
+    }, 300);
+  }
+
+  function updateNav() {
+    document.getElementById('prevBtn').disabled = current === 1;
+    document.getElementById('nextBtn').disabled = current === total;
+    document.getElementById('progressBar').style.width = ((current / total) * 100) + '%';
+    document.getElementById('slideNum').textContent = String(current).padStart(2, '0') + ' / ' + String(total).padStart(2, '0');
+    
+    const indicator = document.getElementById('slideIndicator');
+    indicator.innerHTML = `<span class="text-xs font-semibold text-white/50">${current}</span><span class="text-xs text-white/20">/</span><span class="text-xs font-semibold text-white/50">${total}</span>`;
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') {
+      e.preventDefault();
+      changeSlide(1);
+    }
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      changeSlide(-1);
+    }
+  });
+
+  // Touch/swipe support
+  let touchStartX = 0;
+  let touchEndX = 0;
+  document.addEventListener('touchstart', (e) => { touchStartX = e.changedTouches[0].screenX; }, false);
+  document.addEventListener('touchend', (e) => {
+    touchEndX = e.changedTouches[0].screenX;
+    const diff = touchStartX - touchEndX;
+    if (Math.abs(diff) > 60) {
+      changeSlide(diff > 0 ? 1 : -1);
+    }
+  }, false);
+</script>
+
+</body>
+</html>
